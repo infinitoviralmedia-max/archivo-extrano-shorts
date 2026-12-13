@@ -1,0 +1,5 @@
+.env
+secrets/
+cache/
+output/
+__pycache__/

@@ -1,0 +1,100 @@
+"""Archivo Extraño — generador y publicador automático de shorts.
+
+Ejemplos:
+  python main.py                         # 1 short, sin publicar (revisas en output/)
+  python main.py --publish yt,ig,fb,tt   # genera y publica en las 4 redes
+  python main.py --count 3 --publish yt  # 3 shorts a YouTube
+  python main.py --topic "el vuelo 19 del Triángulo de las Bermudas"
+  python main.py --offline-test          # prueba de render sin internet ni claves
+"""
+import argparse
+import json
+import re
+import shutil
+import sys
+import traceback
+import unicodedata
+from datetime import datetime
+
+from pipeline import config, render, script_gen, tts, visuals
+
+PUBLISHERS = {
+    "yt": ("YouTube", lambda v, s: __import__("pipeline.publish.youtube", fromlist=["x"]).upload(v, s)),
+    "ig": ("Instagram", lambda v, s: __import__("pipeline.publish.meta", fromlist=["x"]).instagram_reel(v, s)),
+    "fb": ("Facebook", lambda v, s: __import__("pipeline.publish.meta", fromlist=["x"]).facebook_reel(v, s)),
+    "tt": ("TikTok", lambda v, s: __import__("pipeline.publish.tiktok", fromlist=["x"]).upload(v, s)),
+}
+
+
+def slug(text: str) -> str:
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-zA-Z0-9]+", "_", t).strip("_").lower()[:50]
+
+
+def make_one(topic=None, offline=False, publish=(), keep_work=False):
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    print("1/5 Guion…")
+    script = script_gen.SAMPLE_SCRIPT if offline else script_gen.generate_script(topic)
+    print(f"    «{script['title']}»")
+    work = config.CACHE_DIR / f"work_{stamp}"
+    work.mkdir(parents=True, exist_ok=True)
+
+    print("2/5 Voz…")
+    voice, words, starts = (tts.fake_narration if offline else tts.narrate)(script["scenes"], work)
+    total = render.probe_duration(voice)
+    durations = render.scene_durations(starts, total)
+
+    print("3/5 Clips…")
+    clips = visuals.get_clips(script["scenes"], durations, work, offline=offline)
+
+    print("4/5 Render…")
+    name = f"{stamp}_{slug(script['topic'])}"
+    out = config.OUT_DIR / f"{name}.mp4"
+    render.render(clips, durations, voice, words, script["hook_text"], work, out)
+    (config.OUT_DIR / f"{name}.json").write_text(json.dumps(script, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"    ✔ {out}  ({render.probe_duration(out):.1f} s)")
+
+    results = {}
+    if publish:
+        print("5/5 Publicando…")
+        for key in publish:
+            label, fn = PUBLISHERS[key]
+            try:
+                results[key] = fn(out, script)
+                print(f"    ✔ {label}: {results[key]}")
+            except Exception as e:
+                results[key] = f"ERROR: {e}"
+                print(f"    ✘ {label}: {e}")
+    if not offline:
+        script_gen.save_to_history(script, str(out), results)
+    if not keep_work:
+        shutil.rmtree(work, ignore_errors=True)
+    return out, results
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--count", type=int, default=1)
+    ap.add_argument("--topic", default=None)
+    ap.add_argument("--publish", default="", help="lista separada por comas: yt,ig,fb,tt")
+    ap.add_argument("--offline-test", action="store_true")
+    ap.add_argument("--keep-work", action="store_true")
+    a = ap.parse_args()
+    targets = [p.strip() for p in a.publish.split(",") if p.strip()]
+    bad = [t for t in targets if t not in PUBLISHERS]
+    if bad:
+        sys.exit(f"Destino desconocido: {bad}. Usa yt, ig, fb, tt")
+    failures = 0
+    for i in range(a.count):
+        print(f"\n=== Short {i + 1}/{a.count} ===")
+        try:
+            _, res = make_one(a.topic if i == 0 else None, a.offline_test, targets, a.keep_work)
+            failures += sum(1 for v in res.values() if str(v).startswith("ERROR"))
+        except Exception:
+            traceback.print_exc()
+            failures += 1
+    sys.exit(1 if failures else 0)
+
+
+if __name__ == "__main__":
+    main()
