@@ -1,4 +1,5 @@
 """Publica Reels en Instagram y Facebook (Graph API, subida directa del archivo local)."""
+import os
 import time
 from pathlib import Path
 
@@ -68,7 +69,7 @@ def _temp_public_url(video: Path) -> str | None:
     for url, data, field in hosts:
         try:
             with open(video, "rb") as f:
-                r = requests.post(url, data=data, files={field: (video.name, f, "video/mp4")}, timeout=300)
+                r = requests.post(url, data=data, files={field: (video.name, f, "video/mp4")}, timeout=(15, 120))
             if r.status_code >= 300:
                 continue
             txt = r.text.strip()
@@ -97,14 +98,14 @@ def _fb_source_url(tok: str) -> str | None:
 
 def instagram_reel(video: Path, script: dict) -> str:
     last = None
-    for intento in range(3):
+    for intento in range(2):
         try:
             return _instagram_once(video, script)
         except Exception as e:
             last = e
             print(f"    · Instagram intento {intento + 1} falló: {str(e)[:200]}")
-            time.sleep(60)
-    raise RuntimeError(f"Instagram falló tras 3 intentos: {last}")
+            time.sleep(30)
+    raise RuntimeError(f"Instagram falló tras 2 intentos: {last}")
 
 
 def _instagram_once(video: Path, script: dict) -> str:
@@ -114,8 +115,10 @@ def _instagram_once(video: Path, script: dict) -> str:
     tok = config.META_PAGE_TOKEN if _IS_USER_TOKEN else page_tok  # Instagram acepta el token de usuario
     base = {"media_type": "REELS", "caption": _caption(script), "share_to_feed": "true", "access_token": tok}
 
-    # 1) Subida directa del archivo (resumable)
+    # 1) Subida directa del archivo (resumable) — desactivada por defecto: Meta la rechaza en esta cuenta
     try:
+        if not os.getenv("IG_TRY_RESUMABLE"):
+            raise RuntimeError("omitida")
         c = _check(requests.post(f"{G}/{ig}/media", data={**base, "upload_type": "resumable"}, timeout=60))
         cid = c["id"]
         uri = c.get("uri") or f"{RUP}/ig-api-upload/{config.META_GRAPH_VERSION}/{cid}"
