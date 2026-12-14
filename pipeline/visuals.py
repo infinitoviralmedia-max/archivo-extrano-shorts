@@ -46,6 +46,37 @@ def fetch_clip(query: str, min_dur: float, used: set) -> Path | None:
     return None
 
 
+PIXABAY_API = "https://pixabay.com/api/videos/"
+
+
+def fetch_pixabay(query: str, min_dur: float, used: set) -> Path | None:
+    if not config.PIXABAY_API_KEY:
+        return None
+    for q in (query, " ".join(query.split()[:2])):
+        r = requests.get(PIXABAY_API, params={"key": config.PIXABAY_API_KEY, "q": q[:100], "per_page": 20,
+                                              "safesearch": "true", "video_type": "film"}, timeout=30)
+        r.raise_for_status()
+        hits = [h for h in r.json().get("hits", []) if h["id"] not in used and h["duration"] >= min(min_dur, 4)]
+        if not hits:
+            continue
+        # preferir verticales; si no hay, el render recorta al centro
+        hits.sort(key=lambda h: -max((v.get("height", 0) > v.get("width", 1)) for v in h["videos"].values()))
+        h = random.choice(hits[:6])
+        vid = next((h["videos"][k] for k in ("medium", "large", "small") if h["videos"].get(k, {}).get("url")), None)
+        if not vid:
+            continue
+        used.add(h["id"])
+        dest = config.CACHE_DIR / f"pixabay_{h['id']}.mp4"
+        if not dest.exists():
+            with requests.get(vid["url"], stream=True, timeout=120) as resp:
+                resp.raise_for_status()
+                with open(dest, "wb") as out:
+                    for chunk in resp.iter_content(1 << 20):
+                        out.write(chunk)
+        return dest
+    return None
+
+
 def fallback_clip(seed: str, dur: float, workdir: Path) -> Path:
     """Fondo oscuro animado (niebla) cuando no hay clip disponible."""
     h = int(hashlib.md5(seed.encode()).hexdigest()[:6], 16)
@@ -64,9 +95,12 @@ def get_clips(scenes, durations, workdir: Path, offline=False) -> list[Path]:
     for i, (s, d) in enumerate(zip(scenes, durations)):
         clip = None
         if not offline:
-            try:
-                clip = fetch_clip(s["search_en"], d, used)
-            except Exception as e:
-                print(f"  ! Pexels falló en escena {i + 1}: {e}")
+            for fn in (fetch_pixabay, fetch_clip):
+                try:
+                    clip = fn(s["search_en"], d, used)
+                except Exception as e:
+                    print(f"  ! {fn.__name__} falló en escena {i + 1}: {e}")
+                if clip:
+                    break
         clips.append(clip or fallback_clip(s["search_en"] + str(i), d, workdir))
     return clips

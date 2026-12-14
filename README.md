@@ -21,7 +21,7 @@ Pon 3–5 pistas de música libre (YouTube Audio Library, Pixabay Music) en `ass
 | Servicio | Dónde | Costo |
 |---|---|---|
 | Claude | console.anthropic.com → API Keys | ~US$0.01–0.03 por guion |
-| Pexels | pexels.com/api | Gratis |
+| Pixabay | pixabay.com/api/docs (inicia sesión, la key aparece en la página) | Gratis |
 
 ## 3. Conectar cada red (una sola vez)
 

@@ -30,6 +30,7 @@ TTS_PITCH = os.getenv("TTS_PITCH", "-4Hz")
 
 # --- Clips de stock ---
 PEXELS_API_KEY = os.getenv("PEXELS_API_KEY", "")
+PIXABAY_API_KEY = os.getenv("PIXABAY_API_KEY", "")
 
 # --- Video ---
 WIDTH, HEIGHT, FPS = 1080, 1920, 30
