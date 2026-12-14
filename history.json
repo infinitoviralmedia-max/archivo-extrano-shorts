@@ -73,5 +73,15 @@
     "published": {
       "ig": "ERROR: Instagram falló tras 2 intentos: Meta API 403: {\"error\":{\"message\":\"(#4) Application request limit reached\",\"code\":4,\"type\":\"OAuthException\",\"is_transient\":true,\"fbtrace_id\":\"AVi6d4uExDS1jqCRctdvVD8\"}}"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "El hombre de Somerton, Tamam Shud",
+    "title": "El hombre sin nombre y el código que nadie descifró",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_174533_el_hombre_de_somerton_tamam_shud.mp4",
+    "published": {
+      "yt": "https://youtube.com/shorts/ymx8hED0qGs",
+      "fb": "facebook reel 1173776051700478"
+    }
   }
 ]
