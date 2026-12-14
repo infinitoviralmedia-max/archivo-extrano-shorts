@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "date": "2026-12-14",
+    "topic": "UVB-76, la radio rusa El Zumbador",
+    "title": "La radio rusa que suena sin parar desde hace 40 años",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_114707_uvb_76_la_radio_rusa_el_zumbador.mp4",
+    "published": {
+      "yt": "ERROR: ('invalid_client: The provided client secret is invalid.', {'error': 'invalid_client', 'error_description': 'The provided client secret is invalid.'})"
+    }
+  }
+]
