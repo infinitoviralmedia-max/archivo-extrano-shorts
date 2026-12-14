@@ -46,5 +46,14 @@
       "fb": "facebook reel 1149891254431603",
       "ig": "ERROR: Instagram rechazó el video: {'id': '18158439127559001', 'status': 'Error: Media upload has failed with error code 2207076', 'status_code': 'ERROR'}"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "La mujer de Isdal, Noruega",
+    "title": "La mujer sin nombre que Noruega no pudo identificar",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_141121_la_mujer_de_isdal_noruega.mp4",
+    "published": {
+      "ig": "ERROR: Instagram falló tras 3 intentos: Subida directa a Instagram falló y no hay Reel de Facebook para reutilizar"
+    }
   }
 ]
