@@ -49,13 +49,14 @@ LAST_FB_VIDEO_ID = None
 
 
 def _ig_wait_and_publish(ig: str, cid: str, tok: str) -> str:
-    for _ in range(60):  # esperar procesamiento (hasta ~5 min)
+    time.sleep(20)
+    for _ in range(30):  # esperar procesamiento (hasta ~8 min, consulta cada 15 s)
         st = _check(requests.get(f"{G}/{cid}", params={"fields": "status_code,status", "access_token": tok}, timeout=30))
         if st.get("status_code") == "FINISHED":
             break
         if st.get("status_code") == "ERROR":
             raise RuntimeError(f"Instagram rechazó el video: {st}")
-        time.sleep(5)
+        time.sleep(15)
     pub = _check(requests.post(f"{G}/{ig}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60))
     return f"instagram media id {pub['id']}"
 
