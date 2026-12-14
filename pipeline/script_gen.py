@@ -50,10 +50,25 @@ def generate_script(topic_hint: str | None = None) -> dict:
     last_err = None
     prompt = user
     for _ in range(4):
-        msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=3000, system=SYSTEM,
+        msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=6000, system=SYSTEM,
                                      tools=[TOOL], tool_choice={"type": "auto"},
                                      messages=[{"role": "user", "content": prompt}])
         data = next((b.input for b in msg.content if b.type == "tool_use"), None) or {}
+        if not data:  # sin herramienta: buscar JSON en el texto
+            txt = "".join(getattr(b, "text", "") for b in msg.content)
+            i, j = txt.find("{"), txt.rfind("}")
+            if i >= 0 and j > i:
+                try:
+                    data = json.loads(txt[i:j + 1])
+                except ValueError:
+                    data = {}
+        for k in ("scenes", "hashtags"):  # a veces llegan como texto JSON
+            if isinstance(data.get(k), str):
+                try:
+                    data[k] = json.loads(data[k])
+                except ValueError:
+                    pass
+        print(f"  · respuesta: stop={msg.stop_reason}, campos={sorted(data)}")
         data.setdefault("description", data.get("title", ""))
         data.setdefault("hashtags", ["#misterio", "#curiosidades", "#historia", "#datoscuriosos", "#shorts"])
         try:
