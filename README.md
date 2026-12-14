@@ -50,7 +50,7 @@ Pon 3–5 pistas de música libre (YouTube Audio Library, Pixabay Music) en `ass
 
 **Opción A — GitHub Actions (gratis, no necesita tu PC encendida)**
 1. Sube esta carpeta a un repo **privado** de GitHub.
-2. Settings → Secrets → Actions: añade `ANTHROPIC_API_KEY`, `PEXELS_API_KEY`, `META_PAGE_ID`, `META_PAGE_TOKEN`, `IG_USER_ID`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` y `YT_TOKEN_JSON` (contenido de `secrets/youtube_token.json`).
+2. Settings → Secrets → Actions: añade `ANTHROPIC_API_KEY`, `PEXELS_API_KEY`, `META_PAGE_ID`, `META_PAGE_TOKEN`, `IG_USER_ID`, `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN` y `YT_CLIENT_ID`, `YT_CLIENT_SECRET` y `YT_REFRESH_TOKEN`.
 3. Corre 2 veces al día (12:17 pm y 7:43 pm hora Aruba). Cambia horarios en `.github/workflows/shorts.yml`. También lo lanzas a mano desde la pestaña *Actions* con un tema.
 
 **Opción B — tu PC**
