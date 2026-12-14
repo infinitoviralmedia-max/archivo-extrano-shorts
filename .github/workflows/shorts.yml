@@ -17,6 +17,10 @@ on:
         description: "Privacidad YouTube: public | unlisted | private"
         required: false
         default: "public"
+      mode:
+        description: "publish | diag-ig (diagnóstico Instagram, no publica)"
+        required: false
+        default: "publish"
 
 permissions:
   contents: write
@@ -67,7 +71,11 @@ jobs:
           TOPIC: ${{ github.event.inputs.topic }}
           TARGETS: ${{ github.event.inputs.publish || vars.PUBLISH_TARGETS || 'yt' }}
           YT_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+          MODE: ${{ github.event.inputs.mode || 'publish' }}
         run: |
+          if [ "$MODE" = "diag-ig" ]; then
+            python main.py && python diag_ig.py "$(ls output/*.mp4 | head -1)"; exit 0
+          fi
           if [ -n "$TOPIC" ]; then python main.py --publish "$TARGETS" --topic "$TOPIC"; else python main.py --publish "$TARGETS"; fi
       - name: Guardar historial (evita repetir temas)
         if: always()
