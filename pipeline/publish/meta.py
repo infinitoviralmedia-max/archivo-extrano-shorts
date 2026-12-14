@@ -20,8 +20,30 @@ def _check(r: requests.Response) -> dict:
     return r.json()
 
 
+_TOKEN = None
+
+
+def _page_token() -> str:
+    """Devuelve un token de Página aunque META_PAGE_TOKEN sea un token de usuario."""
+    global _TOKEN
+    if _TOKEN:
+        return _TOKEN
+    tok, page = config.META_PAGE_TOKEN, config.META_PAGE_ID
+    me = requests.get(f"{G}/me", params={"fields": "id,name", "access_token": tok}, timeout=30).json()
+    if me.get("id") == page:
+        print("    · Meta: META_PAGE_TOKEN es token de Página")
+        _TOKEN = tok
+    else:
+        print(f"    · Meta: META_PAGE_TOKEN es token de USUARIO ({me.get('error', {}).get('message', 'ok')}); obteniendo token de Página")
+        r = requests.get(f"{G}/{page}", params={"fields": "access_token", "access_token": tok}, timeout=30).json()
+        if "access_token" not in r:
+            raise RuntimeError(f"No se pudo obtener token de Página: {r}")
+        _TOKEN = r["access_token"]
+    return _TOKEN
+
+
 def instagram_reel(video: Path, script: dict) -> str:
-    tok, ig = config.META_PAGE_TOKEN, config.IG_USER_ID
+    tok, ig = _page_token(), config.IG_USER_ID
     if not (tok and ig):
         raise RuntimeError("Faltan META_PAGE_TOKEN / IG_USER_ID")
     c = _check(requests.post(f"{G}/{ig}/media", data={
@@ -45,9 +67,9 @@ def instagram_reel(video: Path, script: dict) -> str:
 
 
 def facebook_reel(video: Path, script: dict) -> str:
-    tok, page = config.META_PAGE_TOKEN, config.META_PAGE_ID
-    if not (tok and page):
+    if not (config.META_PAGE_TOKEN and config.META_PAGE_ID):
         raise RuntimeError("Faltan META_PAGE_TOKEN / META_PAGE_ID")
+    tok, page = _page_token(), config.META_PAGE_ID
     start = _check(requests.post(f"{G}/{page}/video_reels",
                                  data={"upload_phase": "start", "access_token": tok}, timeout=60))
     vid = start["video_id"]
