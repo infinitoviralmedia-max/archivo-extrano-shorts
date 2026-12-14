@@ -1,6 +1,5 @@
 """Genera tema + guion viral con Claude, evitando repetir temas ya publicados."""
 import json
-import re
 from datetime import date
 
 from . import config
@@ -16,17 +15,7 @@ Reglas de retención (obligatorias):
 - Solo hechos documentados. Si algo es teoría o leyenda, dilo ("según la leyenda", "una teoría dice"). Nunca inventes datos.
 - Sin contenido gráfico, sin acusar a personas vivas, apto para todo público.
 
-Responde SOLO con JSON válido con esta forma:
-{{
-  "topic": "tema en 3-6 palabras",
-  "title": "título para YouTube, máx 70 caracteres, con intriga",
-  "hook_text": "texto corto en pantalla para el primer segundo, máx 5 palabras, MAYÚSCULAS",
-  "scenes": [
-    {{"narration": "1-2 frases de narración", "search_en": "2-4 keywords en inglés para buscar video de stock vertical, visual y concreto"}}
-  ],
-  "description": "descripción de 1-2 frases",
-  "hashtags": ["#misterio", "..."]
-}}
+Entrega el guion llamando a la herramienta guardar_guion.
 Usa 6 a 9 escenas. hashtags: 5-8, mezcla amplios y de nicho, en español."""
 
 
@@ -58,13 +47,43 @@ def generate_script(topic_hint: str | None = None) -> dict:
         user += "\nNO repitas ninguno de estos temas ya publicados: " + "; ".join(used)
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=2000, system=SYSTEM,
-                                 messages=[{"role": "user", "content": user}])
-    text = "".join(b.text for b in msg.content if b.type == "text")
-    m = re.search(r"\{.*\}", text, re.S)
-    data = json.loads(m.group(0))
-    _validate(data)
-    return data
+    last_err = None
+    for _ in range(3):
+        msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=3000, system=SYSTEM,
+                                     tools=[TOOL], tool_choice={"type": "tool", "name": TOOL["name"]},
+                                     messages=[{"role": "user", "content": user}])
+        data = next((b.input for b in msg.content if b.type == "tool_use"), None)
+        try:
+            _validate(data or {})
+            return data
+        except ValueError as e:
+            last_err = e
+            print(f"  ! guion inválido, reintentando: {e}")
+    raise RuntimeError(f"No se obtuvo un guion válido: {last_err}")
+
+
+TOOL = {
+    "name": "guardar_guion",
+    "description": "Guarda el guion del short.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "topic": {"type": "string", "description": "tema en 3-6 palabras"},
+            "title": {"type": "string", "description": "título para YouTube, máx 70 caracteres, con intriga"},
+            "hook_text": {"type": "string", "description": "texto en pantalla del primer segundo, máx 5 palabras, MAYÚSCULAS"},
+            "scenes": {"type": "array", "minItems": 6, "maxItems": 9, "items": {
+                "type": "object",
+                "properties": {
+                    "narration": {"type": "string", "description": "1-2 frases de narración"},
+                    "search_en": {"type": "string", "description": "2-4 keywords en inglés para buscar video de stock, visual y concreto"},
+                },
+                "required": ["narration", "search_en"]}},
+            "description": {"type": "string", "description": "descripción de 1-2 frases"},
+            "hashtags": {"type": "array", "items": {"type": "string"}, "description": "5-8 hashtags en español con #"},
+        },
+        "required": ["topic", "title", "hook_text", "scenes", "description", "hashtags"],
+    },
+}
 
 
 def _validate(d: dict):
