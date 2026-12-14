@@ -26,5 +26,15 @@
       "ig": "ERROR: Meta API 400: {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
       "fb": "ERROR: Meta API 403: {\"error\":{\"message\":\"(#200) Subject does not have permission to post videos on this target\",\"type\":\"OAuthException\",\"code\":200,\"fbtrace_id\":\"A4sJ3VrisKPPYCYhWes1yeC\"}}"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "SS Baychimo, el barco fantasma del Ártico",
+    "title": "El barco abandonado que navegó solo 38 años",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_134257_ss_baychimo_el_barco_fantasma_del_artico.mp4",
+    "published": {
+      "ig": "ERROR: Meta API 400: {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
+      "fb": "facebook reel 1844392693266352"
+    }
   }
 ]
