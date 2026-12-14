@@ -119,7 +119,8 @@ def render(clips, durations, voice: Path, words, hook_text: str, workdir: Path, 
         afilter = "[1:a]apad,loudnorm=I=-14:TP=-1.5:LRA=11[a]"
     cmd += ["-filter_complex", f"[0:v]subtitles=subs.ass:fontsdir='{fonts_dir}'[vout];{afilter}",
             "-map", "[vout]", "-map", "[a]", "-t", f"{total:.3f}",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-r", str(FPS),
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out.resolve())]
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-maxrate", "8M", "-bufsize", "16M",
+            "-profile:v", "high", "-level", "4.1", "-pix_fmt", "yuv420p", "-r", str(FPS), "-g", str(FPS * 2),
+            "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart", str(out.resolve())]
     _run(cmd, cwd=workdir)
     return out

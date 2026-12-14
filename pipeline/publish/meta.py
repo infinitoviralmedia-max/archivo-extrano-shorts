@@ -70,6 +70,18 @@ def _fb_source_url(tok: str) -> str | None:
 
 
 def instagram_reel(video: Path, script: dict) -> str:
+    last = None
+    for intento in range(3):
+        try:
+            return _instagram_once(video, script)
+        except Exception as e:
+            last = e
+            print(f"    · Instagram intento {intento + 1} falló: {str(e)[:200]}")
+            time.sleep(60)
+    raise RuntimeError(f"Instagram falló tras 3 intentos: {last}")
+
+
+def _instagram_once(video: Path, script: dict) -> str:
     if not (config.META_PAGE_TOKEN and config.IG_USER_ID):
         raise RuntimeError("Faltan META_PAGE_TOKEN / IG_USER_ID")
     tok, ig = _page_token(), config.IG_USER_ID
