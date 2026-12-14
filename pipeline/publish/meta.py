@@ -21,11 +21,12 @@ def _check(r: requests.Response) -> dict:
 
 
 _TOKEN = None
+_IS_USER_TOKEN = False
 
 
 def _page_token() -> str:
     """Devuelve un token de Página aunque META_PAGE_TOKEN sea un token de usuario."""
-    global _TOKEN
+    global _TOKEN, _IS_USER_TOKEN
     if _TOKEN:
         return _TOKEN
     tok, page = config.META_PAGE_TOKEN, config.META_PAGE_ID
@@ -35,6 +36,7 @@ def _page_token() -> str:
         _TOKEN = tok
     else:
         print(f"    · Meta: META_PAGE_TOKEN es token de USUARIO ({me.get('error', {}).get('message', 'ok')}); obteniendo token de Página")
+        _IS_USER_TOKEN = "id" in me
         r = requests.get(f"{G}/{page}", params={"fields": "access_token", "access_token": tok}, timeout=30).json()
         if "access_token" not in r:
             raise RuntimeError(f"No se pudo obtener token de Página: {r}")
@@ -84,7 +86,8 @@ def instagram_reel(video: Path, script: dict) -> str:
 def _instagram_once(video: Path, script: dict) -> str:
     if not (config.META_PAGE_TOKEN and config.IG_USER_ID):
         raise RuntimeError("Faltan META_PAGE_TOKEN / IG_USER_ID")
-    tok, ig = _page_token(), config.IG_USER_ID
+    page_tok, ig = _page_token(), config.IG_USER_ID
+    tok = config.META_PAGE_TOKEN if _IS_USER_TOKEN else page_tok  # Instagram acepta el token de usuario
     base = {"media_type": "REELS", "caption": _caption(script), "share_to_feed": "true", "access_token": tok}
 
     # 1) Subida directa del archivo (resumable)
@@ -101,7 +104,7 @@ def _instagram_once(video: Path, script: dict) -> str:
         print(f"    · Instagram: subida directa falló ({str(e)[:160]}); probando con el video de Facebook")
 
     # 2) Alternativa: usar la URL del Reel ya publicado en Facebook
-    src = _fb_source_url(tok)
+    src = _fb_source_url(page_tok)
     if not src:
         raise RuntimeError("Subida directa a Instagram falló y no hay Reel de Facebook para reutilizar")
     c = _check(requests.post(f"{G}/{ig}/media", data={**base, "video_url": src}, timeout=60))
