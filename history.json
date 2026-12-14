@@ -16,5 +16,15 @@
     "published": {
       "yt": "https://youtube.com/shorts/bwVHlam3APk"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "El juicio al papa muerto",
+    "title": "El papa que juzgó a un cadáver en Roma",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_133708_el_juicio_al_papa_muerto.mp4",
+    "published": {
+      "ig": "ERROR: Meta API 400: {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
+      "fb": "ERROR: Meta API 403: {\"error\":{\"message\":\"(#200) Subject does not have permission to post videos on this target\",\"type\":\"OAuthException\",\"code\":200,\"fbtrace_id\":\"A4sJ3VrisKPPYCYhWes1yeC\"}}"
+    }
   }
 ]
