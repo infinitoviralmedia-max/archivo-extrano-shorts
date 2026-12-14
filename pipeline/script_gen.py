@@ -50,7 +50,7 @@ def generate_script(topic_hint: str | None = None) -> dict:
     last_err = None
     for _ in range(3):
         msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=3000, system=SYSTEM,
-                                     tools=[TOOL], tool_choice={"type": "tool", "name": TOOL["name"]},
+                                     tools=[TOOL], tool_choice={"type": "auto"},
                                      messages=[{"role": "user", "content": user}])
         data = next((b.input for b in msg.content if b.type == "tool_use"), None)
         try:
