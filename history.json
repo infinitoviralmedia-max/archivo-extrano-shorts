@@ -7,5 +7,14 @@
     "published": {
       "yt": "ERROR: ('invalid_client: The provided client secret is invalid.', {'error': 'invalid_client', 'error_description': 'The provided client secret is invalid.'})"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "Hackeo televisivo Max Headroom 1987",
+    "title": "El hombre que secuestró la TV de Chicago y nunca fue hallado",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_130049_hackeo_televisivo_max_headroom_1987.mp4",
+    "published": {
+      "yt": "https://youtube.com/shorts/bwVHlam3APk"
+    }
   }
 ]
