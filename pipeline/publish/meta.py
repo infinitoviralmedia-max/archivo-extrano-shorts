@@ -59,6 +59,30 @@ def _ig_wait_and_publish(ig: str, cid: str, tok: str) -> str:
     return f"instagram media id {pub['id']}"
 
 
+def _temp_public_url(video: Path) -> str | None:
+    """Sube el MP4 a un hosting temporal público (expira en 1 h) para que Instagram lo descargue."""
+    hosts = [
+        ("https://litterbox.catbox.moe/resources/internals/api.php", {"reqtype": "fileupload", "time": "1h"}, "fileToUpload"),
+        ("https://tmpfiles.org/api/v1/upload", {}, "file"),
+    ]
+    for url, data, field in hosts:
+        try:
+            with open(video, "rb") as f:
+                r = requests.post(url, data=data, files={field: (video.name, f, "video/mp4")}, timeout=300)
+            if r.status_code >= 300:
+                continue
+            txt = r.text.strip()
+            if txt.startswith("http"):
+                return txt
+            j = r.json()  # tmpfiles: {"data": {"url": "https://tmpfiles.org/123/x.mp4"}}
+            u = j.get("data", {}).get("url", "")
+            if u:
+                return u.replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+        except Exception as e:
+            print(f"    · hosting temporal {url.split('/')[2]} falló: {e}")
+    return None
+
+
 def _fb_source_url(tok: str) -> str | None:
     """URL pública (CDN) del Reel recién publicado en Facebook."""
     if not LAST_FB_VIDEO_ID:
@@ -101,12 +125,16 @@ def _instagram_once(video: Path, script: dict) -> str:
                                                "file_size": str(size)}, data=f.read(), timeout=600))
         return _ig_wait_and_publish(ig, cid, tok)
     except Exception as e:
-        print(f"    · Instagram: subida directa falló ({str(e)[:160]}); probando con el video de Facebook")
+        print(f"    · Instagram: subida directa falló ({str(e)[:160]}); probando con enlace público")
 
-    # 2) Alternativa: usar la URL del Reel ya publicado en Facebook
-    src = _fb_source_url(page_tok)
+    # 2) Alternativa: enlace público temporal (Instagram lo descarga)
+    src = _temp_public_url(video)
+    if src:
+        print(f"    · Instagram: usando enlace temporal {src.split('/')[2]}")
+    else:
+        src = _fb_source_url(page_tok)
     if not src:
-        raise RuntimeError("Subida directa a Instagram falló y no hay Reel de Facebook para reutilizar")
+        raise RuntimeError("No se pudo obtener un enlace público del video para Instagram")
     c = _check(requests.post(f"{G}/{ig}/media", data={**base, "video_url": src}, timeout=60))
     return _ig_wait_and_publish(ig, c["id"], tok)
 
