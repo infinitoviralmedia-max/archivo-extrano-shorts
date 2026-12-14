@@ -36,5 +36,15 @@
       "ig": "ERROR: Meta API 400: {\"debug_info\":{\"retriable\":false,\"type\":\"ProcessingFailedError\",\"message\":\"Request processing failed\"}}",
       "fb": "facebook reel 1844392693266352"
     }
+  },
+  {
+    "date": "2026-12-14",
+    "topic": "Faro de las Islas Flannan, 1900",
+    "title": "Tres hombres desaparecieron de un faro en 1900… y nunca los hallaron",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261214_135150_faro_de_las_islas_flannan_1900.mp4",
+    "published": {
+      "fb": "facebook reel 1149891254431603",
+      "ig": "ERROR: Instagram rechazó el video: {'id': '18158439127559001', 'status': 'Error: Media upload has failed with error code 2207076', 'status_code': 'ERROR'}"
+    }
   }
 ]
