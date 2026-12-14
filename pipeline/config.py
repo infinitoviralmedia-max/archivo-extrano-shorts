@@ -46,7 +46,7 @@ YT_CLIENT_SECRETS = os.getenv("YT_CLIENT_SECRETS", str(ROOT / "secrets" / "youtu
 YT_TOKEN_FILE = os.getenv("YT_TOKEN_FILE", str(ROOT / "secrets" / "youtube_token.json"))
 YT_PRIVACY = os.getenv("YT_PRIVACY", "public")            # public | unlisted | private
 # Meta (Instagram + Facebook)
-META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v21.0")
+META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v24.0")
 META_PAGE_ID = os.getenv("META_PAGE_ID", "")
 META_PAGE_TOKEN = os.getenv("META_PAGE_TOKEN", "")        # token de página de larga duración
 IG_USER_ID = os.getenv("IG_USER_ID", "")                  # id de la cuenta IG Business/Creator
