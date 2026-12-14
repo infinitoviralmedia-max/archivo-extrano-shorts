@@ -9,6 +9,14 @@ on:
       topic:
         description: "Tema (opcional)"
         required: false
+      publish:
+        description: "Redes: yt,ig,fb,tt"
+        required: false
+        default: "yt"
+      privacy:
+        description: "Privacidad YouTube: public | unlisted | private"
+        required: false
+        default: "public"
 
 permissions:
   contents: write
@@ -55,7 +63,11 @@ jobs:
           TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
           TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
           TIKTOK_MODE: inbox
-        run: python main.py --publish yt,ig,fb,tt ${{ github.event.inputs.topic && format('--topic "{0}"', github.event.inputs.topic) || '' }}
+          TOPIC: ${{ github.event.inputs.topic }}
+          TARGETS: ${{ github.event.inputs.publish || vars.PUBLISH_TARGETS || 'yt' }}
+          YT_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
+        run: |
+          if [ -n "$TOPIC" ]; then python main.py --publish "$TARGETS" --topic "$TOPIC"; else python main.py --publish "$TARGETS"; fi
       - name: Guardar historial (evita repetir temas)
         if: always()
         run: |
