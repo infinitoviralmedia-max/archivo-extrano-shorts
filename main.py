@@ -42,6 +42,18 @@ def make_one(topic=None, offline=False, publish=(), keep_work=False):
     print("2/5 Voz…")
     voice, words, starts = (tts.fake_narration if offline else tts.narrate)(script["scenes"], work)
     total = render.probe_duration(voice)
+    limit = config.MAX_SECONDS - 1.0
+    if total > limit:  # acelerar la voz para que no se corte el final
+        f = total / limit
+        fast = work / "voice_fit.mp3"
+        import subprocess
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(voice), "-filter:a", f"atempo={f:.4f}",
+                        str(fast)], check=True)
+        voice = fast
+        words = [{**w, "start": w["start"] / f, "end": w["end"] / f} for w in words]
+        starts = [t / f for t in starts]
+        total = render.probe_duration(voice)
+        print(f"    · voz acelerada x{f:.2f} para caber en {config.MAX_SECONDS}s")
     durations = render.scene_durations(starts, total)
 
     print("3/5 Clips…")

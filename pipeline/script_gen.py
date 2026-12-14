@@ -9,7 +9,7 @@ Nicho: {config.NICHE}.
 
 Reglas de retención (obligatorias):
 - Gancho en la PRIMERA frase (máx. 12 palabras): una pregunta o afirmación que genere curiosidad inmediata. Nada de "Hola" ni presentaciones.
-- 110 a 150 palabras en total (45-58 s narrados). Frases cortas. Un dato concreto (fecha, lugar, cifra) cada 2-3 frases.
+- 110 a 140 palabras en total, NUNCA más de 140 (cuenta todas las escenas juntas). Frases cortas. Un dato concreto (fecha, lugar, cifra) cada 2-3 frases.
 - Tensión creciente; la revelación o giro va al final, nunca al principio.
 - Cierre con una pregunta abierta que invite a comentar, o un loop que conecte con la primera frase.
 - Solo hechos documentados. Si algo es teoría o leyenda, dilo ("según la leyenda", "una teoría dice"). Nunca inventes datos.
@@ -48,17 +48,23 @@ def generate_script(topic_hint: str | None = None) -> dict:
 
     client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
     last_err = None
-    for _ in range(3):
+    prompt = user
+    for _ in range(4):
         msg = client.messages.create(model=config.CLAUDE_MODEL, max_tokens=3000, system=SYSTEM,
                                      tools=[TOOL], tool_choice={"type": "auto"},
-                                     messages=[{"role": "user", "content": user}])
-        data = next((b.input for b in msg.content if b.type == "tool_use"), None)
+                                     messages=[{"role": "user", "content": prompt}])
+        data = next((b.input for b in msg.content if b.type == "tool_use"), None) or {}
+        data.setdefault("description", data.get("title", ""))
+        data.setdefault("hashtags", ["#misterio", "#curiosidades", "#historia", "#datoscuriosos", "#shorts"])
         try:
-            _validate(data or {})
+            _validate(data)
             return data
         except ValueError as e:
             last_err = e
             print(f"  ! guion inválido, reintentando: {e}")
+            prompt = (user + f"\n\nIMPORTANTE: tu intento anterior fue rechazado ({e}). La narración completa "
+                      f"(suma de todas las escenas) debe tener ENTRE 110 Y {MAX_WORDS - 15} PALABRAS. Cuenta las palabras "
+                      "antes de llamar a guardar_guion e incluye todos los campos.")
     raise RuntimeError(f"No se obtuvo un guion válido: {last_err}")
 
 
@@ -86,6 +92,9 @@ TOOL = {
 }
 
 
+MAX_WORDS = 155  # ~55 s con la voz a +12 %
+
+
 def _validate(d: dict):
     for k in ("topic", "title", "hook_text", "scenes", "description", "hashtags"):
         if k not in d:
@@ -93,7 +102,7 @@ def _validate(d: dict):
     if not 3 <= len(d["scenes"]) <= 12:
         raise ValueError("Número de escenas fuera de rango")
     words = sum(len(s["narration"].split()) for s in d["scenes"])
-    if words > 175:
+    if words > MAX_WORDS:
         raise ValueError(f"Guion demasiado largo ({words} palabras)")
 
 
