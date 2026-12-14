@@ -80,7 +80,8 @@ def main():
     ap.add_argument("--offline-test", action="store_true")
     ap.add_argument("--keep-work", action="store_true")
     a = ap.parse_args()
-    targets = [p.strip() for p in a.publish.split(",") if p.strip()]
+    order = ["yt", "fb", "ig", "tt"]
+    targets = sorted({p.strip() for p in a.publish.split(",") if p.strip()}, key=lambda t: order.index(t) if t in order else 99)
     bad = [t for t in targets if t not in PUBLISHERS]
     if bad:
         sys.exit(f"Destino desconocido: {bad}. Usa yt, ig, fb, tt")

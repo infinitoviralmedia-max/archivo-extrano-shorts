@@ -42,19 +42,10 @@ def _page_token() -> str:
     return _TOKEN
 
 
-def instagram_reel(video: Path, script: dict) -> str:
-    tok, ig = _page_token(), config.IG_USER_ID
-    if not (tok and ig):
-        raise RuntimeError("Faltan META_PAGE_TOKEN / IG_USER_ID")
-    c = _check(requests.post(f"{G}/{ig}/media", data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": _caption(script),
-        "share_to_feed": "true", "access_token": tok}, timeout=60))
-    cid = c["id"]
-    size = video.stat().st_size
-    with open(video, "rb") as f:
-        _check(requests.post(f"{RUP}/ig-api-upload/{config.META_GRAPH_VERSION}/{cid}",
-                             headers={"Authorization": f"OAuth {tok}", "offset": "0", "file_size": str(size)},
-                             data=f, timeout=600))
+LAST_FB_VIDEO_ID = None
+
+
+def _ig_wait_and_publish(ig: str, cid: str, tok: str) -> str:
     for _ in range(60):  # esperar procesamiento (hasta ~5 min)
         st = _check(requests.get(f"{G}/{cid}", params={"fields": "status_code,status", "access_token": tok}, timeout=30))
         if st.get("status_code") == "FINISHED":
@@ -64,6 +55,45 @@ def instagram_reel(video: Path, script: dict) -> str:
         time.sleep(5)
     pub = _check(requests.post(f"{G}/{ig}/media_publish", data={"creation_id": cid, "access_token": tok}, timeout=60))
     return f"instagram media id {pub['id']}"
+
+
+def _fb_source_url(tok: str) -> str | None:
+    """URL pública (CDN) del Reel recién publicado en Facebook."""
+    if not LAST_FB_VIDEO_ID:
+        return None
+    for _ in range(24):  # hasta ~2 min mientras Facebook procesa
+        r = requests.get(f"{G}/{LAST_FB_VIDEO_ID}", params={"fields": "source", "access_token": tok}, timeout=30).json()
+        if r.get("source"):
+            return r["source"]
+        time.sleep(5)
+    return None
+
+
+def instagram_reel(video: Path, script: dict) -> str:
+    if not (config.META_PAGE_TOKEN and config.IG_USER_ID):
+        raise RuntimeError("Faltan META_PAGE_TOKEN / IG_USER_ID")
+    tok, ig = _page_token(), config.IG_USER_ID
+    base = {"media_type": "REELS", "caption": _caption(script), "share_to_feed": "true", "access_token": tok}
+
+    # 1) Subida directa del archivo (resumable)
+    try:
+        c = _check(requests.post(f"{G}/{ig}/media", data={**base, "upload_type": "resumable"}, timeout=60))
+        cid = c["id"]
+        uri = c.get("uri") or f"{RUP}/ig-api-upload/{config.META_GRAPH_VERSION}/{cid}"
+        size = video.stat().st_size
+        with open(video, "rb") as f:
+            _check(requests.post(uri, headers={"Authorization": f"OAuth {tok}", "offset": "0",
+                                               "file_size": str(size)}, data=f.read(), timeout=600))
+        return _ig_wait_and_publish(ig, cid, tok)
+    except Exception as e:
+        print(f"    · Instagram: subida directa falló ({str(e)[:160]}); probando con el video de Facebook")
+
+    # 2) Alternativa: usar la URL del Reel ya publicado en Facebook
+    src = _fb_source_url(tok)
+    if not src:
+        raise RuntimeError("Subida directa a Instagram falló y no hay Reel de Facebook para reutilizar")
+    c = _check(requests.post(f"{G}/{ig}/media", data={**base, "video_url": src}, timeout=60))
+    return _ig_wait_and_publish(ig, c["id"], tok)
 
 
 def facebook_reel(video: Path, script: dict) -> str:
@@ -81,4 +111,6 @@ def facebook_reel(video: Path, script: dict) -> str:
     _check(requests.post(f"{G}/{page}/video_reels", data={
         "upload_phase": "finish", "video_id": vid, "video_state": "PUBLISHED",
         "description": _caption(script), "access_token": tok}, timeout=60))
+    global LAST_FB_VIDEO_ID
+    LAST_FB_VIDEO_ID = vid
     return f"facebook reel {vid}"
