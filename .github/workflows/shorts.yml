@@ -39,6 +39,7 @@ jobs:
           python-version: "3.12"
       - name: Dependencias
         run: |
+          if [ "${{ github.event.inputs.mode }}" = "tiktok-auth" ]; then pip install requests cryptography; exit 0; fi
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
       - name: Secretos a archivos
