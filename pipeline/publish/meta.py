@@ -61,27 +61,55 @@ def _ig_wait_and_publish(ig: str, cid: str, tok: str) -> str:
     return f"instagram media id {pub['id']}"
 
 
+def _is_mp4_url(url: str) -> bool:
+    """Comprueba que el enlace entrega el MP4 real (no una página HTML)."""
+    try:
+        r = requests.get(url, headers={"Range": "bytes=0-31"}, timeout=30, allow_redirects=True)
+        ok = r.status_code in (200, 206) and b"ftyp" in r.content[:32]
+        print(f"    · verificación {url.split('/')[2]}: {r.status_code} {r.headers.get('content-type')} mp4={ok}")
+        return ok
+    except Exception as e:
+        print(f"    · verificación {url.split('/')[2]} falló: {e}")
+        return False
+
+
+def _upload_litterbox(f):
+    r = requests.post("https://litterbox.catbox.moe/resources/internals/api.php",
+                      data={"reqtype": "fileupload", "time": "12h"}, files={"fileToUpload": f}, timeout=(15, 180))
+    return r.text.strip() if r.ok and r.text.strip().startswith("http") else None
+
+
+def _upload_catbox(f):
+    r = requests.post("https://catbox.moe/user/api.php", data={"reqtype": "fileupload"},
+                      files={"fileToUpload": f}, timeout=(15, 180))
+    return r.text.strip() if r.ok and r.text.strip().startswith("http") else None
+
+
+def _upload_uguu(f):
+    r = requests.post("https://uguu.se/upload", files={"files[]": f}, timeout=(15, 180))
+    return r.json()["files"][0]["url"] if r.ok else None
+
+
+def _upload_tmpfiles(f):
+    r = requests.post("https://tmpfiles.org/api/v1/upload", files={"file": f}, timeout=(15, 180))
+    u = r.json().get("data", {}).get("url", "") if r.ok else ""
+    return u.replace("http://", "https://").replace("tmpfiles.org/", "tmpfiles.org/dl/", 1) if u else None
+
+
+HOSTS = [("litterbox", _upload_litterbox), ("uguu", _upload_uguu), ("catbox", _upload_catbox), ("tmpfiles", _upload_tmpfiles)]
+
+
 def _temp_public_url(video: Path) -> str | None:
-    """Sube el MP4 a un hosting temporal público (expira en 1 h) para que Instagram lo descargue."""
-    hosts = [
-        ("https://litterbox.catbox.moe/resources/internals/api.php", {"reqtype": "fileupload", "time": "1h"}, "fileToUpload"),
-        ("https://tmpfiles.org/api/v1/upload", {}, "file"),
-    ]
-    for url, data, field in hosts:
+    """Sube el MP4 a un hosting público y devuelve un enlace directo verificado al archivo."""
+    for name, fn in HOSTS:
         try:
-            with open(video, "rb") as f:
-                r = requests.post(url, data=data, files={field: (video.name, f, "video/mp4")}, timeout=(15, 120))
-            if r.status_code >= 300:
-                continue
-            txt = r.text.strip()
-            if txt.startswith("http"):
-                return txt
-            j = r.json()  # tmpfiles: {"data": {"url": "https://tmpfiles.org/123/x.mp4"}}
-            u = j.get("data", {}).get("url", "")
-            if u:
-                return u.replace("tmpfiles.org/", "tmpfiles.org/dl/", 1)
+            with open(video, "rb") as fh:
+                url = fn((video.name, fh, "video/mp4"))
+            print(f"    · hosting {name}: {url or 'sin URL'}")
+            if url and _is_mp4_url(url):
+                return url
         except Exception as e:
-            print(f"    · hosting temporal {url.split('/')[2]} falló: {e}")
+            print(f"    · hosting {name} falló: {str(e)[:150]}")
     return None
 
 
