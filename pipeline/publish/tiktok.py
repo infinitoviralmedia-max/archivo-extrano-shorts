@@ -2,9 +2,15 @@
 
 - TIKTOK_MODE=inbox  -> el video llega como borrador a tu app de TikTok (tú le das Publicar). Funciona sin auditoría.
 - TIKTOK_MODE=direct -> publica directo. Hasta que TikTok audite tu app, solo permite privacy SELF_ONLY.
+
+El refresh token se guarda CIFRADO en tiktok_token.enc (clave derivada de TIKTOK_CLIENT_SECRET),
+porque TikTok lo rota y el repo es público.
 """
+import base64
+import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 import requests
@@ -12,26 +18,54 @@ import requests
 from .. import config
 
 API = "https://open.tiktokapis.com/v2"
-TOKEN_FILE = config.ROOT / "secrets" / "tiktok_token.json"
+TOKEN_FILE = config.ROOT / "tiktok_token.enc"
+REDIRECT_URI = os.getenv("TIKTOK_REDIRECT_URI",
+                         "https://infinitoviralmedia-max.github.io/archivo-extrano-shorts/callback.html")
+
+
+def _fernet():
+    from cryptography.fernet import Fernet
+    secret = os.getenv("TIKTOK_CLIENT_SECRET", "")
+    if not secret:
+        raise RuntimeError("Falta TIKTOK_CLIENT_SECRET")
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(("archivo-extrano:" + secret).encode()).digest()))
+
+
+def _save(tokens: dict):
+    TOKEN_FILE.write_bytes(_fernet().encrypt(json.dumps(tokens).encode()))
+
+
+def _load() -> dict:
+    if not TOKEN_FILE.exists():
+        return {}
+    return json.loads(_fernet().decrypt(TOKEN_FILE.read_bytes()))
+
+
+def _oauth(data: dict) -> dict:
+    data = {"client_key": os.getenv("TIKTOK_CLIENT_KEY", ""), "client_secret": os.getenv("TIKTOK_CLIENT_SECRET", ""), **data}
+    r = requests.post(f"{API}/oauth/token/", data=data,
+                      headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=30)
+    j = r.json()
+    if "access_token" not in j:
+        raise RuntimeError(f"TikTok OAuth: {j.get('error')} {j.get('error_description')}")
+    return j
+
+
+def exchange_code(code: str):
+    """Canjea el código del callback por tokens y los guarda cifrados."""
+    j = _oauth({"grant_type": "authorization_code", "code": code.strip(), "redirect_uri": REDIRECT_URI})
+    _save(j)
+    print(f"TikTok conectado: open_id …{j.get('open_id', '')[-4:]}, scopes={j.get('scope')}")
 
 
 def _token() -> str:
-    """Usa refresh_token si existe (los access tokens de TikTok duran 24 h)."""
-    key, secret = os.getenv("TIKTOK_CLIENT_KEY"), os.getenv("TIKTOK_CLIENT_SECRET")
-    data = json.loads(TOKEN_FILE.read_text()) if TOKEN_FILE.exists() else {}
+    data = _load()
     refresh = data.get("refresh_token") or os.getenv("TIKTOK_REFRESH_TOKEN")
-    if key and secret and refresh:
-        r = requests.post(f"{API}/oauth/token/", data={
-            "client_key": key, "client_secret": secret, "grant_type": "refresh_token", "refresh_token": refresh},
-            headers={"Content-Type": "application/x-www-form-urlencoded"}, timeout=30)
-        j = r.json()
-        if "access_token" in j:
-            TOKEN_FILE.parent.mkdir(parents=True, exist_ok=True)
-            TOKEN_FILE.write_text(json.dumps(j))
-            return j["access_token"]
-    if config.TIKTOK_ACCESS_TOKEN:
-        return config.TIKTOK_ACCESS_TOKEN
-    raise RuntimeError("Falta token de TikTok (TIKTOK_ACCESS_TOKEN o refresh token + client key/secret)")
+    if not refresh:
+        raise RuntimeError("TikTok no conectado: ejecuta el workflow en modo tiktok-auth")
+    j = _oauth({"grant_type": "refresh_token", "refresh_token": refresh})
+    _save(j)  # TikTok puede rotar el refresh token
+    return j["access_token"]
 
 
 def upload(video: Path, script: dict) -> str:
@@ -53,8 +87,12 @@ def upload(video: Path, script: dict) -> str:
         raise RuntimeError(f"TikTok init: {j['error']}")
     up = j["data"]["upload_url"]
     with open(video, "rb") as f:
-        r2 = requests.put(up, data=f, timeout=600, headers={
-            "Content-Type": "video/mp4", "Content-Length": str(size), "Content-Range": f"bytes 0-{size - 1}/{size}"})
+        r2 = requests.put(up, data=f.read(), timeout=600, headers={
+            "Content-Type": "video/mp4", "Content-Range": f"bytes 0-{size - 1}/{size}"})
     if r2.status_code >= 300:
         raise RuntimeError(f"TikTok upload {r2.status_code}: {r2.text[:300]}")
     return f"tiktok publish_id {j['data']['publish_id']} ({config.TIKTOK_MODE})"
+
+
+if __name__ == "__main__":  # python -m pipeline.publish.tiktok CODE
+    exchange_code(sys.argv[1])

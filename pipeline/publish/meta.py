@@ -115,6 +115,8 @@ def _github_pages_url(video: Path) -> str | None:
     shutil.copy(video, d / "v" / video.name)
     (d / ".nojekyll").write_text("")
     (d / "index.html").write_text("<!doctype html><title>Archivo Extraño</title>")
+    for extra in (root / "pages").glob("*.html"):  # callback/terms/privacy deben seguir publicados
+        shutil.copy(extra, d / extra.name)
     g = ["git", "-C", str(d), "-c", "user.name=shorts-bot", "-c", "user.email=bot@users.noreply.github.com"]
     if header:
         g += ["-c", f"http.https://github.com/.extraheader={header}"]

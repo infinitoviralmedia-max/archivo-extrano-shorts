@@ -17,8 +17,11 @@ on:
         description: "Privacidad YouTube: public | unlisted | private"
         required: false
         default: "public"
+      tiktok_code:
+        description: "Código de TikTok (solo modo tiktok-auth)"
+        required: false
       mode:
-        description: "publish | diag-ig (diagnóstico Instagram, no publica)"
+        description: "publish | diag-ig | tiktok-auth"
         required: false
         default: "publish"
 
@@ -72,7 +75,11 @@ jobs:
           TARGETS: ${{ github.event.inputs.publish || vars.PUBLISH_TARGETS || 'yt,fb,ig' }}
           YT_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           MODE: ${{ github.event.inputs.mode || 'publish' }}
+          TIKTOK_CODE: ${{ github.event.inputs.tiktok_code }}
         run: |
+          if [ "$MODE" = "tiktok-auth" ]; then
+            echo "::add-mask::$TIKTOK_CODE"; python -m pipeline.publish.tiktok "$TIKTOK_CODE"; exit $?
+          fi
           if [ "$MODE" = "diag-ig" ]; then
             python main.py && python diag_ig.py "$(ls output/*.mp4 | head -1)"; exit 0
           fi
@@ -82,7 +89,7 @@ jobs:
         run: |
           git config user.name "shorts-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add history.json || true
+          git add history.json tiktok_token.enc 2>/dev/null || git add history.json || true
           git commit -m "historial $(date +%F_%H%M)" || true
           git push || true
       - uses: actions/upload-artifact@v4
