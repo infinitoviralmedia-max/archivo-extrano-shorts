@@ -73,7 +73,7 @@ jobs:
           TIKTOK_MODE: inbox
           PYTHONUNBUFFERED: "1"
           TOPIC: ${{ github.event.inputs.topic }}
-          TARGETS: ${{ github.event.inputs.publish || vars.PUBLISH_TARGETS || 'yt,fb,ig' }}
+          TARGETS: ${{ github.event.inputs.publish || vars.PUBLISH_TARGETS || 'yt,fb,ig,tt' }}
           YT_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           MODE: ${{ github.event.inputs.mode || 'publish' }}
           TIKTOK_CODE: ${{ github.event.inputs.tiktok_code }}
