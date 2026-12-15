@@ -6,7 +6,7 @@
 <textarea id="code" rows="4" style="width:100%" readonly></textarea>
 <button onclick="navigator.clipboard.writeText(document.getElementById('code').value)">Copiar código</button>
 <script>
-const p=new URLSearchParams(location.search);const c=p.get('code');
+const p=new URLSearchParams(location.search);const m=location.search.match(/[?&]code=([^&]*)/);const c=m?decodeURIComponent(m[1]):null;
 document.getElementById('code').value=c||'';
 document.getElementById('msg').textContent=c?'Copia este código y pégalo en GitHub (Run workflow → tiktok_code). Caduca en pocos minutos.':'No llegó código: '+(p.get('error_description')||p.get('error')||'desconocido');
 </script></body></html>
