@@ -46,6 +46,7 @@ def _page_token() -> str:
 
 
 LAST_FB_VIDEO_ID = None
+_PUBLIC_URL = None
 
 
 def _ig_wait_and_publish(ig: str, cid: str, tok: str) -> str:
@@ -99,8 +100,45 @@ def _upload_tmpfiles(f):
 HOSTS = [("litterbox", _upload_litterbox), ("uguu", _upload_uguu), ("catbox", _upload_catbox), ("tmpfiles", _upload_tmpfiles)]
 
 
+def _github_pages_url(video: Path) -> str | None:
+    """Publica el MP4 en la rama gh-pages del repo (GitHub Pages) y espera a que esté disponible."""
+    repo = os.getenv("GITHUB_REPOSITORY")
+    if not repo:
+        return None
+    import subprocess, shutil, tempfile
+    owner, name = repo.split("/")
+    root = Path(os.getenv("GITHUB_WORKSPACE", "."))
+    header = subprocess.run(["git", "-C", str(root), "config", "--get", "http.https://github.com/.extraheader"],
+                            capture_output=True, text=True).stdout.strip()
+    d = Path(tempfile.mkdtemp())
+    (d / "v").mkdir()
+    shutil.copy(video, d / "v" / video.name)
+    (d / ".nojekyll").write_text("")
+    (d / "index.html").write_text("<!doctype html><title>Archivo Extraño</title>")
+    g = ["git", "-C", str(d), "-c", "user.name=shorts-bot", "-c", "user.email=bot@users.noreply.github.com"]
+    if header:
+        g += ["-c", f"http.https://github.com/.extraheader={header}"]
+    subprocess.run(g + ["init", "-q", "-b", "gh-pages"], check=True)
+    subprocess.run(g + ["add", "-A"], check=True)
+    subprocess.run(g + ["commit", "-qm", "video"], check=True)
+    subprocess.run(g + ["push", "-q", "-f", f"https://github.com/{repo}.git", "gh-pages"], check=True)
+    url = f"https://{owner.lower()}.github.io/{name}/v/{video.name}"
+    print(f"    · GitHub Pages: esperando {url}")
+    for _ in range(30):  # hasta ~10 min mientras Pages publica
+        time.sleep(20)
+        if _is_mp4_url(url):
+            return url
+    return None
+
+
 def _temp_public_url(video: Path) -> str | None:
-    """Sube el MP4 a un hosting público y devuelve un enlace directo verificado al archivo."""
+    """Enlace público directo al MP4: primero GitHub Pages, luego hostings temporales."""
+    try:
+        u = _github_pages_url(video)
+        if u:
+            return u
+    except Exception as e:
+        print(f"    · GitHub Pages falló: {str(e)[:200]}")
     for name, fn in HOSTS:
         try:
             with open(video, "rb") as fh:
@@ -160,7 +198,9 @@ def _instagram_once(video: Path, script: dict) -> str:
         print(f"    · Instagram: subida directa falló ({str(e)[:160]}); probando con enlace público")
 
     # 2) Alternativa: enlace público temporal (Instagram lo descarga)
-    src = _temp_public_url(video)
+    global _PUBLIC_URL
+    src = _PUBLIC_URL or _temp_public_url(video)
+    _PUBLIC_URL = src
     if src:
         print(f"    · Instagram: usando enlace temporal {src.split('/')[2]}")
     else:

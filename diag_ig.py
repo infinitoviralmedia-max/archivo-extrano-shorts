@@ -48,15 +48,10 @@ def main():
                      "-b:v", "3M", "-r", "30", "-c:a", "aac", "-b:a", "128k", "-ar", "44100", "-ac", "2",
                      "-movflags", "+faststart"],
     }
-    for name, fn in meta.HOSTS:
-        with open(base, "rb") as fh:
-            try:
-                url = fn((base.name, fh, "video/mp4"))
-            except Exception as e:
-                print(f"[{name}] subida falló: {e}"); continue
-        print(f"[{name}] url={url}")
-        if url and meta._is_mp4_url(url):
-            check(url, tok, f"host-{name}")
+    url = meta._temp_public_url(base)
+    print(f"[pages/hosting] url={url}")
+    if url:
+        check(url, tok, "publico")
     return
     for label, args in variants.items():
         f = base if args is None else work / f"diag_{label}.mp4"
