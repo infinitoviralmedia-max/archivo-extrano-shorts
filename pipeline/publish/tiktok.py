@@ -53,7 +53,19 @@ def _oauth(data: dict) -> dict:
 
 def exchange_code(code: str):
     """Canjea el código del callback por tokens y los guarda cifrados."""
-    j = _oauth({"grant_type": "authorization_code", "code": code.strip(), "redirect_uri": REDIRECT_URI})
+    from urllib.parse import unquote
+    code = code.strip()
+    print(f"código: largo={len(code)} inicio={code[:4]}… fin=…{code[-4:]} espacios={' ' in code}")
+    last = None
+    for c in dict.fromkeys([code, unquote(code), code.replace(" ", "+")]):
+        try:
+            j = _oauth({"grant_type": "authorization_code", "code": c, "redirect_uri": REDIRECT_URI})
+            break
+        except RuntimeError as e:
+            last = e
+            print(f"  intento falló: {e}")
+    else:
+        raise last
     _save(j)
     print(f"TikTok conectado: open_id …{j.get('open_id', '')[-4:]}, scopes={j.get('scope')}")
 
