@@ -106,5 +106,21 @@ def upload(video: Path, script: dict) -> str:
     return f"tiktok publish_id {j['data']['publish_id']} ({config.TIKTOK_MODE})"
 
 
-if __name__ == "__main__":  # python -m pipeline.publish.tiktok CODE
-    exchange_code(sys.argv[1])
+def check_status(n: int = 5):
+    """Consulta el estado de las últimas subidas a TikTok registradas en history.json."""
+    tok = _token()
+    hist = json.loads((config.ROOT / "history.json").read_text(encoding="utf-8"))
+    ids = [(x["title"], x["published"]["tt"].split()[2]) for x in hist
+           if str(x.get("published", {}).get("tt", "")).startswith("tiktok publish_id")][-n:]
+    for title, pid in ids:
+        r = requests.post(f"{API}/post/publish/status/fetch/", json={"publish_id": pid},
+                          headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json; charset=UTF-8"},
+                          timeout=30).json()
+        print(f"{title[:60]} -> {r.get('data')} {r.get('error', {}).get('code')}")
+
+
+if __name__ == "__main__":  # python -m pipeline.publish.tiktok CODE | status
+    if sys.argv[1] == "status":
+        check_status()
+    else:
+        exchange_code(sys.argv[1])
