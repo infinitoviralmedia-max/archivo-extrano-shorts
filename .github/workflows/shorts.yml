@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   run:
@@ -86,6 +87,14 @@ jobs:
             python main.py && python diag_ig.py "$(ls output/*.mp4 | head -1)"; exit 0
           fi
           if [ -n "$TOPIC" ]; then python main.py --publish "$TARGETS" --topic "$TOPIC"; else python main.py --publish "$TARGETS"; fi
+      - name: Avisar (issue con texto para TikTok)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f output/aviso.md ]; then
+            gh issue create --title "$(cat output/aviso_titulo.txt)" --body-file output/aviso.md --assignee infinitoviralmedia-max || gh issue create --title "$(cat output/aviso_titulo.txt)" --body-file output/aviso.md || true
+          fi
       - name: Guardar historial (evita repetir temas)
         if: always()
         run: |
