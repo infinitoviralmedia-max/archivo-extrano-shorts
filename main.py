@@ -82,13 +82,13 @@ def make_one(topic=None, offline=False, publish=(), keep_work=False):
         if results:  # aviso con el texto listo para TikTok
             tags = " ".join(script.get("hashtags", [])[:6])
             yt = results.get("yt", "")
-            lines = [f"**{script['title']}**", "", "Texto para TikTok (cópialo y pégalo al publicar el borrador):", "",
-                     "```", f"{script['title']} {tags}", "```", ""]
+            caption = f"{script['title']} {tags}"
+            lines = [caption, "", "---", "Texto para TikTok de arriba: cópialo y pégalo al publicar el borrador.", ""]
             if str(yt).startswith("http"):
                 lines.append(f"YouTube: {yt}")
             lines.append("Estado: " + ", ".join(f"{k}={'✅' if not str(v).startswith('ERROR') else '❌'}" for k, v in results.items()))
             (config.OUT_DIR / "aviso.md").write_text("\n".join(lines), encoding="utf-8")
-            (config.OUT_DIR / "aviso_titulo.txt").write_text(f"🎬 Nuevo short: {script['title']}"[:240], encoding="utf-8")
+            (config.OUT_DIR / "aviso_titulo.txt").write_text(caption[:250], encoding="utf-8")
     if not keep_work:
         shutil.rmtree(work, ignore_errors=True)
     return out, results
