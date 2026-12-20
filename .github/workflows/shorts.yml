@@ -21,7 +21,7 @@ on:
         description: "Código de TikTok (solo modo tiktok-auth)"
         required: false
       mode:
-        description: "publish | diag-ig | tiktok-auth | tt-status"
+        description: "publish | diag-ig | tiktok-auth | tt-status | stats"
         required: false
         default: "publish"
 
@@ -40,7 +40,7 @@ jobs:
           python-version: "3.12"
       - name: Dependencias
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "tiktok-auth" ] || [ "${{ github.event.inputs.mode }}" = "tt-status" ]; then pip install requests cryptography; exit 0; fi
+          if [ "${{ github.event.inputs.mode }}" = "tiktok-auth" ] || [ "${{ github.event.inputs.mode }}" = "tt-status" ] || [ "${{ github.event.inputs.mode }}" = "stats" ]; then pip install requests cryptography; exit 0; fi
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
       - name: Secretos a archivos
@@ -79,6 +79,7 @@ jobs:
           MODE: ${{ github.event.inputs.mode || 'publish' }}
           TIKTOK_CODE: ${{ github.event.inputs.tiktok_code }}
         run: |
+          if [ "$MODE" = "stats" ]; then python stats.py; exit $?; fi
           if [ "$MODE" = "tt-status" ]; then python -m pipeline.publish.tiktok status; exit $?; fi
           if [ "$MODE" = "tiktok-auth" ]; then
             echo "::add-mask::$TIKTOK_CODE"; python -m pipeline.publish.tiktok "$TIKTOK_CODE"; exit $?
