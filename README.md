@@ -73,3 +73,7 @@ Cada video deja su `.json` (título, descripción, hashtags) en `output/`. `hist
 - Mide retención en YouTube Studio: si cae antes del segundo 3, ajusta el prompt del gancho en `pipeline/script_gen.py`.
 - Monetización de YouTube exige contenido original; la narración con guion propio y montaje cuenta, pero clips de stock con voz IA sin aporte puede marcarse como "contenido reutilizado/repetitivo". El guion es tu valor: que sea bueno y verificado.
 - Si usas voz o imágenes sintéticas realistas que puedan confundir sobre hechos reales, marca la casilla de contenido alterado/sintético en YouTube y la etiqueta IA en TikTok.
+
+## Cola de guiones propios
+
+`guiones/cola.json` tiene guiones escritos a mano (mismo formato que genera Claude). Cada ejecución sin `--topic` usa el primero de la cola que no esté en `history.json`; cuando la cola se acaba, vuelve a generar guiones automáticamente. Para añadir más, agrega objetos al final de la lista.

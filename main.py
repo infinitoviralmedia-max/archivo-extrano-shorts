@@ -34,7 +34,10 @@ def slug(text: str) -> str:
 def make_one(topic=None, offline=False, publish=(), keep_work=False):
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     print("1/5 Guion…")
-    script = script_gen.SAMPLE_SCRIPT if offline else script_gen.generate_script(topic)
+    if offline:
+        script = script_gen.SAMPLE_SCRIPT
+    else:
+        script = (None if topic else script_gen.next_queued()) or script_gen.generate_script(topic)
     print(f"    «{script['title']}»")
     work = config.CACHE_DIR / f"work_{stamp}"
     work.mkdir(parents=True, exist_ok=True)

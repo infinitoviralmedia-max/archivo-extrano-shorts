@@ -32,6 +32,23 @@ def save_to_history(script: dict, video_path: str, results: dict):
     config.HISTORY_FILE.write_text(json.dumps(h, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+QUEUE_FILE = config.ROOT / "guiones" / "cola.json"
+
+
+def next_queued() -> dict | None:
+    """Siguiente guion escrito a mano en guiones/cola.json que aún no esté en history.json."""
+    if not QUEUE_FILE.exists():
+        return None
+    queue = json.loads(QUEUE_FILE.read_text(encoding="utf-8"))
+    used = {x["topic"] for x in _history()}
+    for item in queue:
+        if item["topic"] not in used:
+            _validate(item)
+            print(f"  · guion de la cola ({len([q for q in queue if q['topic'] not in used])} pendientes)")
+            return dict(item)
+    return None
+
+
 def generate_script(topic_hint: str | None = None) -> dict:
     import anthropic
 
