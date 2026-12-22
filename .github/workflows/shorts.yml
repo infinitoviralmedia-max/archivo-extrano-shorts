@@ -10,9 +10,9 @@ on:
         description: "Tema (opcional)"
         required: false
       publish:
-        description: "Redes: yt,ig,fb,tt"
+        description: "Redes: yt,ig,fb,tt (vacío = las 4)"
         required: false
-        default: "yt"
+        default: ""
       privacy:
         description: "Privacidad YouTube: public | unlisted | private"
         required: false
@@ -21,13 +21,14 @@ on:
         description: "Código de TikTok (solo modo tiktok-auth)"
         required: false
       mode:
-        description: "publish | diag-ig | tiktok-auth | tt-status | stats"
+        description: "publish | repost | diag-ig | tiktok-auth | tt-status | stats"
         required: false
         default: "publish"
 
 permissions:
   contents: write
   issues: write
+  actions: read
 
 jobs:
   run:
@@ -78,8 +79,13 @@ jobs:
           YT_PRIVACY: ${{ github.event.inputs.privacy || 'public' }}
           MODE: ${{ github.event.inputs.mode || 'publish' }}
           TIKTOK_CODE: ${{ github.event.inputs.tiktok_code }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "$MODE" = "stats" ]; then python stats.py; exit $?; fi
+          if [ "$MODE" = "repost" ]; then
+            for r in $(gh run list -w shorts.yml -s success -L 20 --json databaseId -q '.[].databaseId'); do gh run download $r -n shorts -D output && break; done
+            python repost.py "${{ github.event.inputs.publish || 'fb,ig,tt' }}"; exit $?
+          fi
           if [ "$MODE" = "tt-status" ]; then python -m pipeline.publish.tiktok status; exit $?; fi
           if [ "$MODE" = "tiktok-auth" ]; then
             echo "::add-mask::$TIKTOK_CODE"; python -m pipeline.publish.tiktok "$TIKTOK_CODE"; exit $?
