@@ -495,5 +495,17 @@
       "ig": "instagram media id 17955251052363175",
       "tt": "tiktok publish_id v_inbox_file~v2.7725142315111532565 (inbox)"
     }
+  },
+  {
+    "date": "2026-12-31",
+    "topic": "El zumbido de Taos",
+    "title": "El zumbido que solo algunos escuchan y nadie explica",
+    "file": "/home/runner/work/archivo-extrano-shorts/archivo-extrano-shorts/output/20261231_001559_el_zumbido_de_taos.mp4",
+    "published": {
+      "yt": "https://youtube.com/shorts/Ehk6DobE2Xg",
+      "fb": "facebook reel 1139755942446784",
+      "ig": "instagram media id 18134788636857598",
+      "tt": "tiktok publish_id v_inbox_file~v2.7725255653958240262 (inbox)"
+    }
   }
 ]
